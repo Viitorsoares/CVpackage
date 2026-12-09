@@ -1,0 +1,181 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+/// Usuário da plataforma. A identidade (senha, sessão) vive no Clerk;
+/// aqui ficam apenas os dados de domínio do CVpackage.
+model User {
+  id        String   @id @default(uuid()) @db.Uuid
+  clerkId   String   @unique @map("clerk_id")
+  email     String   @unique
+  name      String?
+  imageUrl  String?  @map("image_url")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  profile     Profile?
+  experiences Experience[]
+  educations  Education[]
+  skills      Skill[]
+  languages   Language[]
+  jobPostings JobPosting[]
+  resumes     Resume[]
+
+  @@map("users")
+}
+
+/// Dados pessoais e de contato do currículo (1:1 com User).
+model Profile {
+  id          String   @id @default(uuid()) @db.Uuid
+  userId      String   @unique @map("user_id") @db.Uuid
+  headline    String?
+  summary     String?
+  phone       String?
+  location    String?
+  linkedinUrl String?  @map("linkedin_url")
+  githubUrl   String?  @map("github_url")
+  websiteUrl  String?  @map("website_url")
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("profiles")
+}
+
+model Experience {
+  id           String    @id @default(uuid()) @db.Uuid
+  userId       String    @map("user_id") @db.Uuid
+  company      String
+  role         String
+  location     String?
+  /// Mês/ano de início (armazenado como dia 1).
+  startDate    DateTime  @map("start_date") @db.Date
+  /// Nulo = cargo atual.
+  endDate      DateTime? @map("end_date") @db.Date
+  highlights   String[]
+  /// Tecnologias usadas NESTE trabalho (evidência para a comparação com vagas).
+  technologies String[]
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, startDate])
+  @@map("experiences")
+}
+
+model Education {
+  id           String    @id @default(uuid()) @db.Uuid
+  userId       String    @map("user_id") @db.Uuid
+  institution  String
+  degree       String
+  fieldOfStudy String    @map("field_of_study")
+  startDate    DateTime  @map("start_date") @db.Date
+  endDate      DateTime? @map("end_date") @db.Date
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, startDate])
+  @@map("educations")
+}
+
+/// Competências gerais do usuário (o que ele domina, independente de cargo).
+model Skill {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @map("user_id") @db.Uuid
+  name      String
+  category  String?
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, name])
+  @@map("skills")
+}
+
+/// Nível de proficiência (escala CEFR, mais "nativo").
+enum LanguageLevel {
+  A1
+  A2
+  B1
+  B2
+  C1
+  C2
+  NATIVE
+}
+
+/// Idiomas do usuário e o nível em cada um.
+model Language {
+  id        String        @id @default(uuid()) @db.Uuid
+  userId    String        @map("user_id") @db.Uuid
+  name      String
+  level     LanguageLevel
+  createdAt DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, name])
+  @@map("languages")
+}
+
+enum WorkMode {
+  REMOTE
+  HYBRID
+  ONSITE
+}
+
+/// Vaga de interesse do usuário. Status de candidatura NÃO fica aqui: pertencerá
+/// à futura entidade de candidatura (uma vaga pode ter várias).
+model JobPosting {
+  id          String    @id @default(uuid()) @db.Uuid
+  userId      String    @map("user_id") @db.Uuid
+  title       String
+  company     String
+  location    String?
+  workMode    WorkMode? @map("work_mode")
+  sourceUrl   String?   @map("source_url")
+  description String    @db.Text
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  user    User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  resumes Resume[]
+
+  @@index([userId, createdAt])
+  @@map("job_postings")
+}
+
+/// Currículo gerado para uma vaga. `content` é uma CÓPIA FIXA (snapshot) do perfil
+/// no momento da geração: mudar o perfil depois não altera currículos já gerados.
+/// Cada geração cria uma nova versão; as anteriores são mantidas.
+model Resume {
+  id           String   @id @default(uuid()) @db.Uuid
+  userId       String   @map("user_id") @db.Uuid
+  jobPostingId String   @map("job_posting_id") @db.Uuid
+  language     String
+  /// Modelo de IA usado e consumo de tokens (acompanhamento de custo).
+  model        String
+  inputTokens  Int      @map("input_tokens")
+  outputTokens Int      @map("output_tokens")
+  /// Conteúdo estruturado e editável (contato, resumo, experiências, formação, competências).
+  content      Json
+  /// Requisitos da vaga identificados na geração (usados no indicador de compatibilidade).
+  requirements Json
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  user       User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  jobPosting JobPosting @relation(fields: [jobPostingId], references: [id], onDelete: Cascade)
+
+  @@index([jobPostingId, createdAt])
+  @@index([userId])
+  @@map("resumes")
+}

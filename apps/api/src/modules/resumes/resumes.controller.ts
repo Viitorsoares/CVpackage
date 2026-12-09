@@ -1,0 +1,57 @@
+import type { Request, Response } from "express";
+import { getUserId } from "../../middlewares/current-user.js";
+import { computeCompat } from "./resumes.compat.js";
+import {
+  jobIdParamsSchema,
+  requirementsSchema,
+  resumeContentSchema,
+  resumeIdParamsSchema,
+} from "./resumes.schemas.js";
+import * as service from "./resumes.service.js";
+
+type Resume = Awaited<ReturnType<typeof service.generateResume>>;
+
+function resumeDto(row: Resume) {
+  const content = resumeContentSchema.parse(row.content);
+  const requirements = requirementsSchema.parse(row.requirements);
+  return {
+    id: row.id,
+    jobPostingId: row.jobPostingId,
+    language: row.language,
+    model: row.model,
+    content,
+    requirements,
+    compat: computeCompat(content, requirements),
+    createdAt: row.createdAt,
+    updatedAt: row.updatedAt,
+  };
+}
+
+export async function generate(req: Request, res: Response) {
+  const { jobId } = jobIdParamsSchema.parse(req.params);
+  const resume = await service.generateResume(getUserId(res), jobId);
+  res.status(201).json({ resume: resumeDto(resume) });
+}
+
+export async function list(req: Request, res: Response) {
+  const { jobId } = jobIdParamsSchema.parse(req.params);
+  const resumes = await service.listResumes(getUserId(res), jobId);
+  res.json({ resumes });
+}
+
+export async function get(req: Request, res: Response) {
+  const { id } = resumeIdParamsSchema.parse(req.params);
+  res.json({ resume: resumeDto(await service.getResume(getUserId(res), id)) });
+}
+
+export async function save(req: Request, res: Response) {
+  const { id } = resumeIdParamsSchema.parse(req.params);
+  const content = resumeContentSchema.parse(req.body);
+  res.json({ resume: resumeDto(await service.saveResumeContent(getUserId(res), id, content)) });
+}
+
+export async function remove(req: Request, res: Response) {
+  const { id } = resumeIdParamsSchema.parse(req.params);
+  await service.deleteResume(getUserId(res), id);
+  res.status(204).end();
+}
