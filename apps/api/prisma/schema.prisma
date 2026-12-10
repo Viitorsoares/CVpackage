@@ -25,6 +25,8 @@ model User {
   languages   Language[]
   jobPostings JobPosting[]
   resumes     Resume[]
+  creditEntries CreditEntry[]
+  resumeUnlocks ResumeUnlock[]
 
   @@map("users")
 }
@@ -172,10 +174,56 @@ model Resume {
   createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt    DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  user       User       @relation(fields: [userId], references: [id], onDelete: Cascade)
-  jobPosting JobPosting @relation(fields: [jobPostingId], references: [id], onDelete: Cascade)
+  user          User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  jobPosting    JobPosting    @relation(fields: [jobPostingId], references: [id], onDelete: Cascade)
+  unlock        ResumeUnlock?
+  creditEntries CreditEntry[]
 
   @@index([jobPostingId, createdAt])
   @@index([userId])
   @@map("resumes")
+}
+
+enum CreditEntryType {
+  PURCHASE
+  USAGE
+  ADJUSTMENT
+  REFUND
+}
+
+/// Extrato de créditos. Cada linha é uma movimentação e NUNCA é editada nem apagada:
+/// correções viram novos lançamentos (ADJUSTMENT/REFUND). Saldo = soma de `amount`.
+model CreditEntry {
+  id        String          @id @default(uuid()) @db.Uuid
+  userId    String          @map("user_id") @db.Uuid
+  type      CreditEntryType
+  /// Positivo = entrada; negativo = saída. Nunca zero (CHECK na migração).
+  amount    Int
+  /// Currículo liberado (lançamentos USAGE). Fica nulo se o currículo for apagado.
+  resumeId  String?         @map("resume_id") @db.Uuid
+  note      String?
+  createdAt DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  user   User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  resume Resume?       @relation(fields: [resumeId], references: [id], onDelete: SetNull)
+  unlock ResumeUnlock?
+
+  @@index([userId, createdAt])
+  @@map("credit_entries")
+}
+
+/// Currículo liberado para download. `resumeId` único: o mesmo currículo nunca é cobrado duas vezes.
+model ResumeUnlock {
+  id            String   @id @default(uuid()) @db.Uuid
+  resumeId      String   @unique @map("resume_id") @db.Uuid
+  userId        String   @map("user_id") @db.Uuid
+  creditEntryId String   @unique @map("credit_entry_id") @db.Uuid
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  resume      Resume      @relation(fields: [resumeId], references: [id], onDelete: Cascade)
+  user        User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  creditEntry CreditEntry @relation(fields: [creditEntryId], references: [id], onDelete: NoAction)
+
+  @@index([userId])
+  @@map("resume_unlocks")
 }

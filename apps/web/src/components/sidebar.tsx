@@ -13,15 +13,18 @@ const icons = {
   briefcase:
     "M9 3h6a1 1 0 0 1 1 1v2h4a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h4V4a1 1 0 0 1 1-1Z",
   user: "M12 12a4.5 4.5 0 1 0 0-9 4.5 4.5 0 0 0 0 9Zm-8 9a8 8 0 0 1 16 0H4Z",
+  coins:
+    "M12 3c4.4 0 8 1.3 8 3s-3.6 3-8 3-8-1.3-8-3 3.6-3 8-3ZM4 9.5c1.6 1.2 4.7 1.8 8 1.8s6.4-.6 8-1.8V12c0 1.7-3.6 3-8 3s-8-1.3-8-3V9.5Zm0 6c1.6 1.2 4.7 1.8 8 1.8s6.4-.6 8-1.8V18c0 1.7-3.6 3-8 3s-8-1.3-8-3v-2.5Z",
 };
 
 const items = [
   { href: "/home", label: "Início", icon: icons.home },
   { href: "/profile", label: "Perfil", icon: icons.user },
   { href: "/jobs", label: "Vagas", icon: icons.briefcase },
+  { href: "/credits", label: "Créditos", icon: icons.coins },
 ];
 
-export function Sidebar({ user }: { user: ApiUser | null }) {
+export function Sidebar({ user, balance }: { user: ApiUser | null; balance: number | null }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
 
@@ -79,6 +82,12 @@ export function Sidebar({ user }: { user: ApiUser | null }) {
                   <path d={item.icon} />
                 </svg>
                 {item.label}
+                {item.href === "/credits" && balance !== null && (
+                  <span className="ml-auto rounded-full bg-white/15 px-2 py-0.5 text-xs font-semibold tabular-nums">
+                    <span className="sr-only">Saldo: </span>
+                    {balance}
+                  </span>
+                )}
               </Link>
             );
           })}

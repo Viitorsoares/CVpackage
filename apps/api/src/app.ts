@@ -5,6 +5,7 @@ import express from "express";
 import helmet from "helmet";
 import { env } from "./config/env.js";
 import { errorHandler, notFound } from "./middlewares/error-handler.js";
+import { creditsRouter } from "./modules/credits/credits.routes.js";
 import { jobsRouter } from "./modules/jobs/jobs.routes.js";
 import { profileRouter } from "./modules/profile/profile.routes.js";
 import { resumesRouter } from "./modules/resumes/resumes.routes.js";
@@ -33,6 +34,7 @@ export function createApp() {
   app.use("/api/profile", profileRouter);
   app.use("/api/jobs", jobsRouter);
   app.use("/api", resumesRouter);
+  app.use("/api", creditsRouter);
 
   app.use(notFound);
   app.use(errorHandler);

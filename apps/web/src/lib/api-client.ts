@@ -130,11 +130,39 @@ export type ApiResume = {
   content: ResumeContent;
   requirements: ApiRequirement[];
   compat: ApiCompat;
+  /** Já liberado para download (1 crédito, cobrado uma única vez). */
+  unlocked: boolean;
   createdAt: string;
   updatedAt: string;
 };
 
-export type ApiResumeSummary = { id: string; language: string; createdAt: string; updatedAt: string };
+export type ApiResumeSummary = {
+  id: string;
+  language: string;
+  unlocked: boolean;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type CreditEntryType = "PURCHASE" | "USAGE" | "ADJUSTMENT" | "REFUND";
+
+export type ApiCreditEntry = {
+  id: string;
+  type: CreditEntryType;
+  amount: number;
+  resumeId: string | null;
+  note: string | null;
+  createdAt: string;
+};
+
+export type ApiCreditPackage = { id: string; credits: number; priceCents: number };
+
+export type ApiWallet = {
+  balance: number;
+  unlockCost: number;
+  packages: ApiCreditPackage[];
+  entries: ApiCreditEntry[];
+};
 
 export class ApiError extends Error {
   constructor(

@@ -4,8 +4,11 @@ import { getFullProfile } from "../profile/profile.service.js";
 import { usersRepository } from "../users/users.repository.js";
 import { assembleResume } from "./resumes.assemble.js";
 import { requestAiResume } from "./resumes.ai.js";
+import { renderResumeDocx } from "./resumes.export.docx.js";
+import { displayName, exportFileName } from "./resumes.export.format.js";
+import { renderResumePdf } from "./resumes.export.pdf.js";
 import { resumesRepository as repo } from "./resumes.repository.js";
-import type { ResumeContent } from "./resumes.schemas.js";
+import { resumeContentSchema, type ResumeContent } from "./resumes.schemas.js";
 
 async function getOwned(userId: string, id: string) {
   const resume = await repo.find(userId, id);
@@ -64,6 +67,39 @@ export async function listResumes(userId: string, jobId: string) {
 export async function saveResumeContent(userId: string, id: string, content: ResumeContent) {
   await getOwned(userId, id);
   return repo.updateContent(id, content);
+}
+
+export type ExportFormat = "pdf" | "docx";
+
+const MIME_TYPES: Record<ExportFormat, string> = {
+  pdf: "application/pdf",
+  docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+};
+
+/**
+ * Gera o arquivo do currículo. Exige liberação (ResumeUnlock): sem ela, 402.
+ * Não cobra nada: o crédito é gasto só ao liberar, e baixar de novo é grátis.
+ * Usa a última versão SALVA do conteúdo.
+ */
+export async function exportResume(userId: string, id: string, format: ExportFormat) {
+  const resume = await getOwned(userId, id);
+  if (!resume.unlock) {
+    throw new AppError(402, "RESUME_LOCKED", "Libere este currículo com 1 crédito para baixar.");
+  }
+
+  const content = resumeContentSchema.parse(resume.content);
+  const job = await getJob(userId, resume.jobPostingId);
+
+  const file =
+    format === "pdf"
+      ? await renderResumePdf(content, resume.language)
+      : await renderResumeDocx(content, resume.language);
+
+  return {
+    file,
+    mimeType: MIME_TYPES[format],
+    fileName: exportFileName(displayName(content.contact), job.title, resume.language, format),
+  };
 }
 
 export async function deleteResume(userId: string, id: string) {

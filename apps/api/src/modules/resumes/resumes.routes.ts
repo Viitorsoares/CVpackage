@@ -16,5 +16,6 @@ resumesRouter.post(
 );
 
 resumesRouter.get("/resumes/:id", requireUser, controller.get);
+resumesRouter.get("/resumes/:id/export", requireUser, controller.exportFile);
 resumesRouter.put("/resumes/:id", requireUser, controller.save);
 resumesRouter.delete("/resumes/:id", requireUser, controller.remove);

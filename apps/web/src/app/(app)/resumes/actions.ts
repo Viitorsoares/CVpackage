@@ -34,6 +34,15 @@ export async function saveResumeAction(id: string, content: ResumeContent): Prom
   );
 }
 
+/** Libera o download do currículo (1 crédito, cobrado uma única vez pela API). */
+export async function unlockResumeAction(_prev: FormState, data: FormData): Promise<FormState> {
+  const id = text(data, "id");
+  if (!UUID.test(id)) return { status: "error", message: "Currículo inválido." };
+  return runApi((token) => apiRequest(`/api/resumes/${id}/unlock`, token, { method: "POST" }), {
+    revalidate: `/resumes/${id}`,
+  });
+}
+
 export async function deleteResumeAction(_prev: FormState, data: FormData): Promise<FormState> {
   const id = text(data, "id");
   const jobId = text(data, "jobId");

@@ -24,8 +24,34 @@ function Section({ title, children }: { title: string; children: React.ReactNode
   );
 }
 
+/** Marca d'água diagonal repetida. Só visual: o bloqueio real fica na exportação (API). */
+function Watermark() {
+  return (
+    <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden select-none">
+      <div className="absolute -inset-1/2 flex -rotate-30 flex-col justify-around">
+        {Array.from({ length: 10 }, (_, row) => (
+          <p
+            key={row}
+            className="whitespace-nowrap text-center font-display text-6xl font-bold tracking-[0.3em] text-ink/12"
+          >
+            {"PRÉVIA  ".repeat(8)}
+          </p>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 /** Currículo em coluna única e texto simples (sem tabelas ou ícones), amigável a ATS. */
-export function ResumePreview({ content, language }: { content: ResumeContent; language: string }) {
+export function ResumePreview({
+  content,
+  language,
+  watermark = false,
+}: {
+  content: ResumeContent;
+  language: string;
+  watermark?: boolean;
+}) {
   const t = language === "en" ? labels.en : labels.pt;
   const { contact } = content;
   const contactLine = [
@@ -40,8 +66,9 @@ export function ResumePreview({ content, language }: { content: ResumeContent; l
   return (
     <article
       aria-label="Prévia do currículo"
-      className="rounded-lg border border-line bg-white p-8 text-[0.9rem] leading-relaxed text-black shadow-sm sm:p-10"
+      className="relative rounded-lg border border-line bg-white p-8 text-[0.9rem] leading-relaxed text-black shadow-sm sm:p-10"
     >
+      {watermark && <Watermark />}
       <header>
         <h1 className="text-2xl font-bold">{contact.name || contact.email}</h1>
         {content.headline && <p className="mt-0.5 text-base">{content.headline}</p>}

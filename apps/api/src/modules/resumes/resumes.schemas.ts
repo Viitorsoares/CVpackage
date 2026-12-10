@@ -123,4 +123,7 @@ export const requirementsSchema = z.array(
 export type Requirement = z.infer<typeof requirementsSchema>[number];
 
 export const resumeIdParamsSchema = z.object({ id: z.uuid() });
+export const exportQuerySchema = z.object({
+  format: z.enum(["pdf", "docx"], { error: "Formato inválido (use pdf ou docx)." }),
+});
 export const jobIdParamsSchema = z.object({ jobId: z.uuid() });

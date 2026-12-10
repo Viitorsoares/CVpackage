@@ -10,6 +10,43 @@ import { ResumePreview } from "./resume-preview";
 
 type Tab = "preview" | "edit";
 
+/** Baixa a última versão SALVA; com edições pendentes, pede para salvar antes. */
+function DownloadButtons({ resumeId, disabled }: { resumeId: string; disabled: boolean }) {
+  const formats = [
+    { format: "pdf", label: "Baixar PDF" },
+    { format: "docx", label: "Baixar DOCX" },
+  ] as const;
+  const base = "rounded-lg border px-3 py-2 text-sm font-medium transition-colors";
+
+  if (disabled) {
+    return (
+      <div className="flex items-center gap-2" title="Salve as alterações antes de baixar">
+        {formats.map((item) => (
+          <span key={item.format} aria-disabled="true" className={`${base} cursor-not-allowed border-line bg-white opacity-50`}>
+            {item.label}
+          </span>
+        ))}
+        <span className="sr-only">Salve as alterações antes de baixar.</span>
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex items-center gap-2">
+      {formats.map((item) => (
+        <a
+          key={item.format}
+          href={`/resumes/${resumeId}/download?format=${item.format}`}
+          download
+          className={`${base} border-ink bg-white hover:bg-ink hover:text-white`}
+        >
+          {item.label}
+        </a>
+      ))}
+    </div>
+  );
+}
+
 export function ResumeWorkspace({ resume }: { resume: ApiResume }) {
   const [tab, setTab] = useState<Tab>("preview");
   const [editable, setEditable] = useState<Editable>(() => toEditable(resume.content));
@@ -53,12 +90,15 @@ export function ResumeWorkspace({ resume }: { resume: ApiResume }) {
           <button type="button" role="tab" aria-selected={tab === "preview"} className={tabClass(tab === "preview")} onClick={() => setTab("preview")}>Prévia</button>
           <button type="button" role="tab" aria-selected={tab === "edit"} className={tabClass(tab === "edit")} onClick={() => setTab("edit")}>Editar</button>
         </div>
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
+          {resume.unlocked && <DownloadButtons resumeId={resume.id} disabled={dirty} />}
           <span role="status" className="text-xs">
             {result.status === "error" ? (
               <span className="text-danger">{result.message}</span>
             ) : dirty ? (
-              <span className="text-muted">Alterações não salvas</span>
+              <span className="text-muted">
+                {resume.unlocked ? "Salve as alterações antes de baixar" : "Alterações não salvas"}
+              </span>
             ) : result.status === "success" ? (
               <span className="text-pass">Salvo</span>
             ) : null}
@@ -75,7 +115,7 @@ export function ResumeWorkspace({ resume }: { resume: ApiResume }) {
       </div>
 
       {tab === "preview" ? (
-        <ResumePreview content={previewContent} language={resume.language} />
+        <ResumePreview content={previewContent} language={resume.language} watermark={!resume.unlocked} />
       ) : (
         <ResumeEditor value={editable} onChange={setEditable} errors={result.status === "error" ? (result.fieldErrors ?? {}) : {}} />
       )}
