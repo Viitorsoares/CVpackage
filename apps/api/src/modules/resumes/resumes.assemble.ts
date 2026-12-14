@@ -2,7 +2,7 @@ import { canonicalName, normalizeKey } from "../../lib/tech-aliases.js";
 import { toMonth } from "../../lib/month.js";
 import type { getFullProfile } from "../profile/profile.service.js";
 import { termCoversRequirement } from "./resumes.compat.js";
-import type { AiResume, Requirement, ResumeContent } from "./resumes.schemas.js";
+import { MAX_RESUME_ACHIEVEMENTS, type AiResume, type Requirement, type ResumeContent } from "./resumes.schemas.js";
 
 export type ProfileData = Awaited<ReturnType<typeof getFullProfile>>;
 
@@ -124,6 +124,18 @@ export function assembleResume(ai: AiResume, profile: ProfileData, contact: Cont
     }
   }
 
+  // Cursos e certificados: TODOS os do perfil entram, com o texto EXATO cadastrado.
+  // Primeiro os que a IA marcou como relacionados à vaga (na ordem dela; ids inválidos são
+  // descartados), depois os demais na ordem do perfil.
+  const achievementById = new Map(profile.achievements.map((item) => [item.id, item]));
+  const relevant = [...new Set(ai.achievementIds)]
+    .map((id) => achievementById.get(id))
+    .filter((item): item is NonNullable<typeof item> => Boolean(item));
+  const relevantIds = new Set(relevant.map((item) => item.id));
+  const achievements = [...relevant, ...profile.achievements.filter((item) => !relevantIds.has(item.id))]
+    .slice(0, MAX_RESUME_ACHIEVEMENTS)
+    .map((item) => ({ type: item.type, title: item.title, description: item.description }));
+
   const content: ResumeContent = {
     contact,
     headline: clean(ai.headline, 120) || profile.profile?.headline || null,
@@ -133,6 +145,7 @@ export function assembleResume(ai: AiResume, profile: ProfileData, contact: Cont
     skills: skills.slice(0, 60),
     // Idiomas e níveis vêm do perfil, exatamente como o usuário cadastrou.
     languages: profile.languages.slice(0, 10).map((item) => ({ name: item.name, level: item.level })),
+    achievements,
   };
 
   return { content, requirements, language: ai.language };

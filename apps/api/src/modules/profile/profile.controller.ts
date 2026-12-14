@@ -1,14 +1,18 @@
 import type { Request, Response } from "express";
 import { getUserId } from "../../middlewares/current-user.js";
 import {
+  achievementSchema,
   educationSchema,
   experienceSchema,
   idParamsSchema,
+  importConfirmSchema,
   languageSchema,
   profileSchema,
   skillSchema,
 } from "./profile.schemas.js";
+import { confirmImport, readResumeFile } from "./profile.import.js";
 import * as service from "./profile.service.js";
+import { AppError } from "../../lib/app-error.js";
 
 /** Datas são guardadas como dia 1; a API as expõe como "YYYY-MM". */
 const toMonth = (date: Date | null) => (date ? date.toISOString().slice(0, 7) : null);
@@ -45,7 +49,14 @@ const languageDto = (item: Awaited<ReturnType<typeof service.createLanguage>>) =
   level: item.level,
 });
 
-const profileDto = (item: Awaited<ReturnType<typeof service.saveProfile>> | null) => ({
+const achievementDto = (item: Awaited<ReturnType<typeof service.createAchievement>>) => ({
+  id: item.id,
+  type: item.type,
+  title: item.title,
+  description: item.description,
+});
+
+const profileDto =(item: Awaited<ReturnType<typeof service.saveProfile>> | null) => ({
   headline: item?.headline ?? null,
   summary: item?.summary ?? null,
   phone: item?.phone ?? null,
@@ -63,6 +74,7 @@ export async function getProfile(_req: Request, res: Response) {
     educations: data.educations.map(educationDto),
     skills: data.skills.map(skillDto),
     languages: data.languages.map(languageDto),
+    achievements: data.achievements.map(achievementDto),
   });
 }
 
@@ -131,4 +143,33 @@ export async function removeLanguage(req: Request, res: Response) {
   const { id } = idParamsSchema.parse(req.params);
   await service.deleteLanguage(getUserId(res), id);
   res.status(204).end();
+}
+
+export async function postAchievement(req: Request, res: Response) {
+  const item = await service.createAchievement(getUserId(res), achievementSchema.parse(req.body));
+  res.status(201).json({ achievement: achievementDto(item) });
+}
+
+export async function putAchievement(req: Request, res: Response) {
+  const { id } = idParamsSchema.parse(req.params);
+  const item = await service.updateAchievement(getUserId(res), id, achievementSchema.parse(req.body));
+  res.json({ achievement: achievementDto(item) });
+}
+
+export async function removeAchievement(req: Request, res: Response) {
+  const { id } = idParamsSchema.parse(req.params);
+  await service.deleteAchievement(getUserId(res), id);
+  res.status(204).end();
+}
+
+/** Recebe o arquivo como bytes (application/octet-stream). Devolve um rascunho; nada é salvo. */
+export async function importResume(req: Request, res: Response) {
+  if (!Buffer.isBuffer(req.body) || req.body.length === 0) {
+    throw new AppError(400, "FILE_REQUIRED", "Envie o currículo em PDF ou DOCX.");
+  }
+  res.json({ draft: await readResumeFile(req.body) });
+}
+
+export async function postImportConfirm(req: Request, res: Response) {
+  res.json(await confirmImport(getUserId(res), importConfirmSchema.parse(req.body)));
 }

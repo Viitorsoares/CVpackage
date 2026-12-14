@@ -3,13 +3,15 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { apiFetch, type ApiProfileData } from "@/lib/api-client";
 import { getAuthToken } from "@/lib/current-user";
+import { AchievementsSection } from "./_components/achievements-section";
 import { EducationSection } from "./_components/education-section";
 import { ExperienceSection } from "./_components/experience-section";
+import { ImportSection } from "./_components/import-section";
 import { PersonalForm } from "./_components/personal-form";
 import { LanguagesSection } from "./_components/languages-section";
 import { SkillsSection } from "./_components/skills-section";
 
-export const metadata: Metadata = { title: "Perfil" };
+export const metadata: Metadata = { title: "Meu currículo" };
 
 /** Tecnologias das experiências que ainda não estão em Competências. */
 function suggestSkills(data: ApiProfileData) {
@@ -46,15 +48,17 @@ export default async function ProfilePage() {
 
   return (
     <>
-      <h1 className="font-display text-4xl font-semibold tracking-tight">Perfil</h1>
+      <h1 className="font-display text-4xl font-semibold tracking-tight">Meu currículo</h1>
       <p className="mt-3 max-w-prose text-lg text-muted">
         Preencha uma vez. Essas informações alimentam todos os seus currículos.
       </p>
 
       <div className="mt-10 space-y-6">
+        <ImportSection />
         <PersonalForm profile={data.profile} />
         <ExperienceSection items={data.experiences} />
         <EducationSection items={data.educations} />
+        <AchievementsSection items={data.achievements} />
         <LanguagesSection items={data.languages} />
         <SkillsSection items={data.skills} suggestions={suggestSkills(data)} />
       </div>

@@ -35,3 +35,14 @@ export function createTestResume(
 export async function deleteUsers(ids: string[]) {
   await prisma.user.deleteMany({ where: { id: { in: ids } } });
 }
+
+/**
+ * Abre várias conexões do pool ANTES de um teste de concorrência. Sem isso, só a primeira
+ * transação tem conexão pronta e as outras chegam depois que ela terminou: a disputa
+ * nunca acontece e o teste passaria mesmo sem a trava.
+ */
+export async function warmPool(connections = 10) {
+  await Promise.all(
+    Array.from({ length: connections }, () => prisma.$queryRaw`SELECT 1 AS ok FROM pg_sleep(0.05)`),
+  );
+}

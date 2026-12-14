@@ -1,0 +1,5 @@
+{
+  // Build de produção: igual ao tsconfig.json, sem os testes.
+  "extends": "./tsconfig.json",
+  "exclude": ["src/**/*.test.ts", "src/test"]
+}

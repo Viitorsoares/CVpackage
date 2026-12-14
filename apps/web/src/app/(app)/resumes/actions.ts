@@ -34,6 +34,14 @@ export async function saveResumeAction(id: string, content: ResumeContent): Prom
   );
 }
 
+/** Avalia o currículo SALVO com IA. Não altera o conteúdo; a API limita a 3 a cada 5 minutos. */
+export async function reviewResumeAction(id: string): Promise<FormState> {
+  if (!UUID.test(id)) return { status: "error", message: "Currículo inválido." };
+  return runApi((token) => apiRequest(`/api/resumes/${id}/review`, token, { method: "POST" }), {
+    revalidate: `/resumes/${id}`,
+  });
+}
+
 /** Libera o download do currículo (1 crédito, cobrado uma única vez pela API). */
 export async function unlockResumeAction(_prev: FormState, data: FormData): Promise<FormState> {
   const id = text(data, "id");

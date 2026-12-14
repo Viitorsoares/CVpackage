@@ -1,7 +1,7 @@
 "use client";
 
 import { useId } from "react";
-import type { ResumeContent } from "@/lib/api-client";
+import type { AchievementType, ResumeContent } from "@/lib/api-client";
 import { inputClass, secondaryButton } from "@/components/form-ui";
 import { LANGUAGE_LEVELS, levelText } from "@/lib/language-levels";
 
@@ -22,7 +22,9 @@ export type Editable = {
   educations: EditEducation[];
   skillsText: string;
   languages: ResumeContent["languages"];
+  achievements: EditAchievement[];
 };
+type EditAchievement = { type: AchievementType; title: string; description: string };
 
 const lines = (value: string) => value.split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
 const list = (value: string) => value.split(/[,\n]/).map((s) => s.trim()).filter(Boolean);
@@ -47,6 +49,9 @@ export function toEditable(content: ResumeContent): Editable {
     })),
     skillsText: content.skills.join(", "),
     languages: content.languages,
+    achievements: (content.achievements ?? []).map((item) => ({
+      type: item.type, title: item.title, description: item.description ?? "",
+    })),
   };
 }
 
@@ -71,6 +76,10 @@ export function toContent(editable: Editable): ResumeContent {
     })),
     skills: list(editable.skillsText),
     languages: editable.languages,
+    // Descrição vazia segue como "" (a API converte para nulo); null mantém o tipo da prévia.
+    achievements: editable.achievements.map((item) => ({
+      type: item.type, title: item.title, description: item.description.trim() ? item.description : null,
+    })),
   };
 }
 
@@ -209,6 +218,41 @@ export function ResumeEditor({ value, onChange, errors }: EditorProps) {
               <input type="checkbox" className="size-4 accent-cobalt" checked={item.current} onChange={(e) => update({ current: e.target.checked })} />
               Em andamento
             </label>
+          </Group>
+        );
+      })}
+
+      {value.achievements.map((item, index) => {
+        const base = `achievements.${index}`;
+        const update = (patch: Partial<EditAchievement>) => set({ achievements: patchAt(value.achievements, index, patch) });
+        return (
+          <Group
+            key={`achievement-${index}`}
+            title={`Curso ou certificado ${index + 1}`}
+            actions={
+              <>
+                <button type="button" className={secondaryButton} disabled={index === 0} onClick={() => set({ achievements: move(value.achievements, index, index - 1) })}>Subir</button>
+                <button type="button" className={secondaryButton} disabled={index === value.achievements.length - 1} onClick={() => set({ achievements: move(value.achievements, index, index + 1) })}>Descer</button>
+                <button type="button" className="text-sm font-medium text-danger hover:underline" onClick={() => set({ achievements: value.achievements.filter((_, i) => i !== index) })}>Remover</button>
+              </>
+            }
+          >
+            <div className="grid items-start gap-4 sm:grid-cols-[12rem_1fr]">
+              <div>
+                <label htmlFor={`${base}-type`} className="mb-1.5 block text-sm font-medium">Tipo</label>
+                <select
+                  id={`${base}-type`}
+                  className={inputClass}
+                  value={item.type}
+                  onChange={(e) => update({ type: e.target.value as AchievementType })}
+                >
+                  <option value="COURSE">Curso</option>
+                  <option value="CERTIFICATE">Certificado</option>
+                </select>
+              </div>
+              <Input label="Título" value={item.title} onChange={(v) => update({ title: v })} error={fe(`${base}.title`)} />
+            </div>
+            <Input label="Descrição" multiline rows={3} hint="Opcional." value={item.description} onChange={(v) => update({ description: v })} error={fe(`${base}.description`)} />
           </Group>
         );
       })}

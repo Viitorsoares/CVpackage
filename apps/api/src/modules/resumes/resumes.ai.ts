@@ -1,18 +1,8 @@
-import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
-import { env } from "../../config/env.js";
-import { anthropic, Anthropic } from "../../lib/anthropic.js";
-import { AppError } from "../../lib/app-error.js";
+import { parseWithAi } from "../../lib/ai-parse.js";
 import { LEVEL_LABELS } from "../../lib/language-levels.js";
 import { toMonth } from "../../lib/month.js";
 import { aiResumeSchema } from "./resumes.schemas.js";
 import type { ProfileData } from "./resumes.assemble.js";
-
-/**
- * O Haiku 5.5 "pensa" antes de responder (pensamento adaptativo, ligado por padrão) e esses
- * tokens de raciocínio CONTAM dentro de max_tokens. Com um limite baixo, a resposta é cortada
- * no meio do JSON. O limite alto só é cobrado pelo que for realmente usado.
- */
-const MAX_OUTPUT_TOKENS = 16_000;
 
 const SYSTEM_PROMPT = `Você redige currículos otimizados para sistemas ATS.
 
@@ -29,7 +19,8 @@ Regras obrigatórias:
 10. Quando a vaga aceita alternativas equivalentes para o mesmo requisito (por exemplo, graduação em "Engenharia de Software, Análise e Desenvolvimento de Sistemas, Ciência da Computação, Sistemas de Informação ou áreas correlatas", ou "React ou Vue"), crie UM único requisito com nome genérico (ex.: "Graduação em área de TI", "Framework front-end") e liste TODAS as alternativas citadas, com os nomes como aparecem na vaga, em "alternatives". Nos requisitos sem alternativas, deixe "alternatives" como lista vazia.
 11. ABORDAGEM DA VAGA: identifique o foco da vaga (front-end, back-end, full stack, mobile, dados, DevOps, QA etc.) e adapte o currículo a ele. O "headline" e o "summary" do perfil são apenas BASE: não os copie. Reescreva-os com o foco da vaga, usando o mesmo termo do cargo (vaga de front-end: "Desenvolvedor Front-end ..."; vaga de back-end: "Desenvolvedor Back-end ..."; vaga full stack: "Desenvolvedor Full Stack ..."). O "headline" deve ser o mais próximo possível do TÍTULO DA VAGA (primeira linha de <vaga>, antes do " — "): comece com o título da vaga com as mesmas palavras e a mesma grafia (ex.: título "Desenvolvedor Front-end" gera "Desenvolvedor Front-end | React, TypeScript e Next.js"), seguido de até 3 tecnologias do perfil que a vaga pede. Não inclua o nome da empresa. Se o título trouxer senioridade (Júnior, Pleno, Sênior), mantenha-a só se for compatível com o perfil; caso contrário, omita a senioridade em vez de afirmar uma que o perfil não sustenta. Se o título vier em outro idioma ou muito longo, adapte-o mantendo as palavras principais do cargo. A primeira frase do "summary" deve apresentar o candidato nesse foco. Dê destaque, nos tópicos, nas tecnologias e nas competências, ao que se relaciona com esse foco (em vaga de front-end, priorize interfaces, componentes, HTML, CSS, JavaScript, React e similares, e deixe o back-end em segundo plano ou omita-o). A adaptação é de ênfase: use só fatos e tecnologias do perfil e nunca afirme experiência que o perfil não demonstre. Se o perfil demonstra pouco do foco pedido, destaque o que existe de mais próximo, sem exagerar.
 12. Requisitos genéricos como "Linguagem de programação" devem constar como um requisito só; não os desdobre em várias linguagens, a menos que a vaga cite as linguagens.
-13. Os idiomas do candidato estão em "languages", cada um com o nível (A1 a C2 ou NATIVE). Eles são copiados para o currículo automaticamente: não os liste em "skills". Para requisitos de idioma, use esses níveis; não afirme no resumo ou nas conquistas um nível maior que o cadastrado nem um idioma que não conste ali. Se a vaga pede um idioma e nível que o candidato tem, vale mencioná-lo no resumo usando o nível cadastrado.`;
+13. Os idiomas do candidato estão em "languages", cada um com o nível (A1 a C2 ou NATIVE). Eles são copiados para o currículo automaticamente: não os liste em "skills". Para requisitos de idioma, use esses níveis; não afirme no resumo ou nas conquistas um nível maior que o cadastrado nem um idioma que não conste ali. Se a vaga pede um idioma e nível que o candidato tem, vale mencioná-lo no resumo usando o nível cadastrado.
+14. Os cursos e certificados do candidato estão em "achievements" (cada um com "id", "type", "title" e "description"). TODOS eles entram no currículo automaticamente; sua tarefa é só indicar os que devem vir PRIMEIRO. Em "achievementIds", informe os ids dos que têm relação direta com um requisito da vaga, ou seja, que tratam de uma tecnologia, competência ou área que a vaga pede (ex.: a vaga pede PostgreSQL e há um curso de PostgreSQL ou de bancos de dados SQL). Não deixe de fora nenhum que comprove um requisito da vaga. Ordene do mais relevante para o menos relevante. Se nenhum tiver relação, devolva lista vazia. Eles são copiados para o currículo exatamente como cadastrados: não os reescreva, não os repita em "skills" nem nas experiências, e nunca cite um curso ou certificado que não esteja em "achievements".`;
 
 /** Evita que o texto colado "feche" as marcações que delimitam os dados. */
 const stripTags = (value: string) => value.replace(/<\/?(vaga|perfil)\s*>/gi, "");
@@ -60,6 +51,12 @@ function buildUserContent(job: { title: string; company: string; description: st
       level: item.level,
       description: LEVEL_LABELS[item.level].pt,
     })),
+    achievements: profile.achievements.map((item) => ({
+      id: item.id,
+      type: item.type === "CERTIFICATE" ? "certificado" : "curso",
+      title: item.title,
+      description: item.description,
+    })),
   };
 
   return [
@@ -75,57 +72,23 @@ function buildUserContent(job: { title: string; company: string; description: st
   ].join("\n");
 }
 
-export async function requestAiResume(
-  job: { title: string; company: string; description: string },
-  profile: ProfileData,
-) {
-  if (!anthropic) {
-    throw new AppError(503, "AI_NOT_CONFIGURED", "A geração por IA não está configurada no servidor.");
-  }
+type Job = { title: string; company: string; description: string };
 
-  let response;
-  try {
-    response = await anthropic.messages.parse({
-      model: env.RESUME_MODEL,
-      max_tokens: MAX_OUTPUT_TOKENS,
-      system: SYSTEM_PROMPT,
-      messages: [{ role: "user", content: buildUserContent(job, profile) }],
-      output_config: { format: zodOutputFormat(aiResumeSchema) },
-    });
-  } catch (error) {
-    // APIError: falha de rede/serviço (status HTTP). Verificado antes porque herda de AnthropicError.
-    if (error instanceof Anthropic.APIError) {
-      console.error("Erro da API de IA:", error.status, error.message);
-      throw new AppError(
-        error.status === 429 ? 503 : 502,
-        "AI_UNAVAILABLE",
-        "O serviço de IA está indisponível no momento. Tente novamente em instantes.",
-      );
-    }
-    // Resposta recebida, mas que não pôde ser interpretada como JSON (ex.: cortada pelo limite).
-    if (error instanceof Anthropic.AnthropicError) {
-      console.error("Resposta da IA não pôde ser interpretada:", error.message);
-      throw new AppError(
-        502,
-        "AI_BAD_RESPONSE",
-        "A IA devolveu uma resposta incompleta. Tente gerar novamente.",
-      );
-    }
-    throw error;
-  }
-
-  if (response.stop_reason === "refusal") {
-    throw new AppError(422, "AI_REFUSED", "Não foi possível gerar o currículo para esta vaga.");
-  }
-  if (response.stop_reason === "max_tokens" || !response.parsed_output) {
-    console.error("Resposta da IA incompleta:", response.stop_reason);
-    throw new AppError(502, "AI_BAD_RESPONSE", "A IA devolveu uma resposta incompleta. Tente novamente.");
-  }
-
-  return {
-    output: response.parsed_output,
-    model: env.RESUME_MODEL,
-    inputTokens: response.usage.input_tokens,
-    outputTokens: response.usage.output_tokens,
-  };
+function requestFromAnthropic(job: Job, profile: ProfileData) {
+  return parseWithAi({
+    system: SYSTEM_PROMPT,
+    content: buildUserContent(job, profile),
+    schema: aiResumeSchema,
+    refusalMessage: "Não foi possível gerar o currículo para esta vaga.",
+  });
 }
+
+type ResumeAi = typeof requestFromAnthropic;
+let resumeAi: ResumeAi = requestFromAnthropic;
+
+/** Só para testes: troca a IA por uma resposta simulada (null restaura a real). */
+export function setResumeAiForTests(fake: ResumeAi | null) {
+  resumeAi = fake ?? requestFromAnthropic;
+}
+
+export const requestAiResume = (job: Job, profile: ProfileData) => resumeAi(job, profile);

@@ -4,5 +4,5 @@ import { SignIn } from "@clerk/nextjs";
 export const metadata: Metadata = { title: "Entrar" };
 
 export default function SignInPage() {
-  return <SignIn />;
+  return <SignIn fallbackRedirectUrl="/home" />;
 }

@@ -1,5 +1,6 @@
 import PDFDocument from "pdfkit";
 import {
+  achievementTitle,
   contactLine,
   displayName,
   labelsFor,
@@ -148,6 +149,16 @@ export function renderResumePdf(
         pdfSafe(periodText(item.startDate, item.endDate, t)),
       );
       body(item.institution, 10);
+    });
+  }
+
+  if (content.achievements.length > 0) {
+    section(t.achievements);
+    content.achievements.forEach((item, index) => {
+      if (index > 0) doc.moveDown(0.4);
+      keepSpace(30);
+      doc.font(FONT_BOLD).fontSize(10.5).text(pdfSafe(achievementTitle(item, t)), left, doc.y, { width });
+      if (item.description) body(item.description, 10);
     });
   }
 

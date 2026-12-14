@@ -8,7 +8,8 @@ import { renderResumeDocx } from "./resumes.export.docx.js";
 import { displayName, exportFileName } from "./resumes.export.format.js";
 import { renderResumePdf } from "./resumes.export.pdf.js";
 import { resumesRepository as repo } from "./resumes.repository.js";
-import { resumeContentSchema, type ResumeContent } from "./resumes.schemas.js";
+import { buildReviewItems, requestReviewAi, resumeTextForReview, reviewContentHash } from "./resumes.review.js";
+import { requirementsSchema, resumeContentSchema, type Requirement, type ResumeContent } from "./resumes.schemas.js";
 
 async function getOwned(userId: string, id: string) {
   const resume = await repo.find(userId, id);
@@ -45,7 +46,7 @@ export async function generateResume(userId: string, jobId: string) {
 
   const { content, requirements, language } = assembleResume(ai.output, profile, contact);
 
-  return repo.create({
+  const created = await repo.create({
     userId,
     jobPostingId: job.id,
     language,
@@ -55,6 +56,16 @@ export async function generateResume(userId: string, jobId: string) {
     content,
     requirements,
   });
+  if (requirements.length === 0) return created;
+
+  // Avaliação de compatibilidade pela IA logo após gerar, para o currículo já abrir com a nota.
+  // Se falhar, o currículo é entregue mesmo assim e o usuário pode avaliar pelo botão.
+  try {
+    return await repo.saveReview(created.id, await evaluateResume(job, content, requirements));
+  } catch (error) {
+    console.error("Avaliação automática após gerar falhou:", error instanceof Error ? error.message : error);
+    return created;
+  }
 }
 
 export const getResume = getOwned;
@@ -67,6 +78,39 @@ export async function listResumes(userId: string, jobId: string) {
 export async function saveResumeContent(userId: string, id: string, content: ResumeContent) {
   await getOwned(userId, id);
   return repo.updateContent(id, content);
+}
+
+/**
+ * "Reavaliar com IA": avalia o conteúdo SALVO contra os requisitos já identificados e guarda só a
+ * última avaliação. Não altera o currículo nem cobra crédito.
+ */
+export async function reviewResume(userId: string, id: string) {
+  const resume = await getOwned(userId, id);
+  const content = resumeContentSchema.parse(resume.content);
+  const requirements = requirementsSchema.parse(resume.requirements);
+  if (requirements.length === 0) {
+    throw new AppError(422, "NO_REQUIREMENTS", "Nenhum requisito foi identificado nesta vaga para avaliar.");
+  }
+  const job = await getJob(userId, resume.jobPostingId);
+  return repo.saveReview(id, await evaluateResume(job, content, requirements));
+}
+
+/** Chama a IA e monta a avaliação a salvar (trechos conferidos contra o currículo). */
+async function evaluateResume(
+  job: { title: string; company: string; description: string },
+  content: ResumeContent,
+  requirements: Requirement[],
+) {
+  const resumeText = resumeTextForReview(content);
+  const ai = await requestReviewAi({ job, requirements, resumeText, today: new Date().toISOString().slice(0, 7) });
+  return {
+    contentHash: reviewContentHash(content),
+    evaluatedAt: new Date().toISOString(),
+    model: ai.model,
+    inputTokens: ai.inputTokens,
+    outputTokens: ai.outputTokens,
+    items: buildReviewItems(ai.output, requirements, resumeText),
+  };
 }
 
 export type ExportFormat = "pdf" | "docx";

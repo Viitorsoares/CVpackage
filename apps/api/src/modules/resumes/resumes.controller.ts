@@ -1,6 +1,7 @@
 import type { Request, Response } from "express";
 import { getUserId } from "../../middlewares/current-user.js";
 import { computeCompat } from "./resumes.compat.js";
+import { reviewView } from "./resumes.review.js";
 import {
   exportQuerySchema,
   jobIdParamsSchema,
@@ -23,6 +24,7 @@ function resumeDto(row: Resume) {
     content,
     requirements,
     compat: computeCompat(content, requirements),
+    aiReview: reviewView(row.aiReview, content, requirements),
     unlocked: row.unlock !== null,
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
@@ -52,6 +54,11 @@ export async function save(req: Request, res: Response) {
   const { id } = resumeIdParamsSchema.parse(req.params);
   const content = resumeContentSchema.parse(req.body);
   res.json({ resume: resumeDto(await service.saveResumeContent(getUserId(res), id, content)) });
+}
+
+export async function review(req: Request, res: Response) {
+  const { id } = resumeIdParamsSchema.parse(req.params);
+  res.json({ resume: resumeDto(await service.reviewResume(getUserId(res), id)) });
 }
 
 export async function exportFile(req: Request, res: Response) {

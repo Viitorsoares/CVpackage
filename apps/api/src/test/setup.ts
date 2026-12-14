@@ -28,3 +28,7 @@ if (!/test/i.test(dbName)) {
 
 process.env.DATABASE_URL = testUrl;
 process.env.NODE_ENV = "test";
+// Nos testes, o Mercado Pago é simulado: nunca usa as credenciais reais do .env.
+process.env.MP_ACCESS_TOKEN = "TEST-token-falso-dos-testes";
+process.env.MP_WEBHOOK_SECRET = "segredo-de-webhook-dos-testes";
+delete process.env.PUBLIC_API_URL;

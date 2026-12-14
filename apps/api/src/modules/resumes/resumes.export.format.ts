@@ -13,6 +13,9 @@ export const EXPORT_LABELS = {
     skills: "Competências",
     languages: "Idiomas",
     technologies: "Tecnologias",
+    achievements: "Cursos e certificações",
+    course: "Curso",
+    certificate: "Certificado",
     present: "atual",
     locale: "pt-BR",
     filePrefix: "Curriculo",
@@ -24,6 +27,9 @@ export const EXPORT_LABELS = {
     skills: "Skills",
     languages: "Languages",
     technologies: "Technologies",
+    achievements: "Courses and certifications",
+    course: "Course",
+    certificate: "Certificate",
     present: "Present",
     locale: "en-US",
     filePrefix: "Resume",
@@ -83,4 +89,9 @@ export function exportFileName(name: string, jobTitle: string, language: string,
 
   const parts = [labelsFor(language).filePrefix, clean(name), clean(jobTitle)].filter(Boolean);
   return `${parts.join(" - ")}.${extension}`;
+}
+
+/** "AWS Certified Cloud Practitioner · Certificado" */
+export function achievementTitle(item: ResumeContent["achievements"][number], t: ExportLabels) {
+  return `${item.title} · ${item.type === "CERTIFICATE" ? t.certificate : t.course}`;
 }

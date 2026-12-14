@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { after, describe, test } from "node:test";
 import { AppError } from "../../lib/app-error.js";
 import { prisma } from "../../lib/prisma.js";
-import { createTestResume, createTestUser, deleteUsers } from "../../test/factories.js";
+import { createTestResume, createTestUser, deleteUsers, warmPool } from "../../test/factories.js";
 import { addCredits, getBalance, unlockResume } from "./credits.service.js";
 
 const created: string[] = [];
@@ -72,6 +72,7 @@ describe("carteira de créditos", () => {
     const { userId, jobId } = await setup(5);
     const resume = await createTestResume(userId, jobId);
 
+    await warmPool();
     const results = await Promise.all([unlockResume(userId, resume.id), unlockResume(userId, resume.id)]);
 
     assert.equal(results.filter((result) => result.charged).length, 1);
@@ -83,6 +84,7 @@ describe("carteira de créditos", () => {
     const a = await createTestResume(userId, jobId);
     const b = await createTestResume(userId, jobId);
 
+    await warmPool();
     const results = await Promise.allSettled([unlockResume(userId, a.id), unlockResume(userId, b.id)]);
 
     const ok = results.filter((result) => result.status === "fulfilled");

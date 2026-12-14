@@ -1,0 +1,15 @@
+{
+  "$schema": "https://railway.com/railway.schema.json",
+  "build": {
+    "buildCommand": "npm run build -w apps/api",
+    "watchPatterns": ["apps/api/**", "package.json", "package-lock.json"]
+  },
+  "deploy": {
+    "preDeployCommand": ["npm run prisma:deploy -w apps/api"],
+    "startCommand": "npm run start -w apps/api",
+    "healthcheckPath": "/health",
+    "healthcheckTimeout": 120,
+    "restartPolicyType": "ON_FAILURE",
+    "restartPolicyMaxRetries": 5
+  }
+}

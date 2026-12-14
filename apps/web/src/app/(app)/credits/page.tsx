@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { getWallet } from "@/lib/credits";
 import { creditsLabel, entryTypeLabels, formatPrice } from "@/lib/credits-format";
+import { BuyPackage } from "./_components/buy-package";
 
 export const metadata: Metadata = { title: "Créditos" };
 
@@ -42,17 +43,14 @@ export default async function CreditsPage() {
               <p className="mt-1 text-sm text-muted">
                 {formatPrice(pack.priceCents / pack.credits)} por currículo
               </p>
-              <button
-                type="button"
-                disabled
-                className="mt-5 rounded-lg bg-cobalt px-4 py-2.5 text-sm font-medium text-white disabled:opacity-50"
-              >
-                Pagar com Pix (em breve)
-              </button>
+              <BuyPackage packageId={pack.id} />
             </li>
           ))}
         </ul>
-        <p className="mt-3 text-xs text-muted">Pagamento somente via Pix.</p>
+        <p className="mt-3 text-xs text-muted">
+          Pagamento somente via Pix, processado pelo Mercado Pago (seu e-mail é enviado a ele para gerar a cobrança).
+          Os créditos entram assim que o pagamento é confirmado.
+        </p>
       </section>
 
       <section aria-labelledby="statement" className="mt-10 rounded-xl border border-line bg-white p-6">

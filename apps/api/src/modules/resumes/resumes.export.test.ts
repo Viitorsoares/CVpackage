@@ -48,6 +48,10 @@ const content: ResumeContent = {
     { name: "Português", level: "NATIVE" },
     { name: "Inglês", level: "B2" },
   ],
+  achievements: [
+    { type: "CERTIFICATE", title: "AWS Certified Cloud Practitioner", description: null },
+    { type: "COURSE", title: "PostgreSQL do zero à otimização", description: "Modelagem, índices e análise de consultas." },
+  ],
 };
 
 /** Extrai o texto de um PDF NÃO comprimido do pdfkit (strings hex dentro de TJ, em WinAnsi). */
@@ -91,6 +95,10 @@ describe("arquivos exportados", () => {
       "Comunicação, Trabalho em equipe",
       "Português (Nativo), Inglês (Intermediário avançado (B2))",
       "mar. de 2022 – atual",
+      "CURSOS E CERTIFICAÇÕES",
+      "AWS Certified Cloud Practitioner · Certificado",
+      "PostgreSQL do zero à otimização · Curso",
+      "Modelagem, índices e análise de consultas.",
     ]) {
       assert.ok(text.includes(expected), `PDF sem o texto "${expected}"\n---\n${text}`);
     }
@@ -115,7 +123,14 @@ describe("arquivos exportados", () => {
     const styles = strFromU8(unzipSync(new Uint8Array(docx))["word/styles.xml"] ?? new Uint8Array());
     assert.match(styles, /Calibri/);
 
-    for (const expected of ["Conceição Araújo", "Desenvolvedora · Açaí Tech", "EXPERIÊNCIA PROFISSIONAL", "Comunicação, Trabalho em equipe"]) {
+    for (const expected of [
+      "Conceição Araújo",
+      "Desenvolvedora · Açaí Tech",
+      "EXPERIÊNCIA PROFISSIONAL",
+      "Comunicação, Trabalho em equipe",
+      "CURSOS E CERTIFICAÇÕES",
+      "PostgreSQL do zero à otimização · Curso",
+    ]) {
       assert.ok(text.includes(expected), `DOCX sem o texto "${expected}"`);
     }
   });
@@ -125,6 +140,8 @@ describe("arquivos exportados", () => {
     assert.ok(pdf.includes("PROFESSIONAL EXPERIENCE"));
     assert.ok(pdf.includes("Mar 2022 – Present"), pdf);
     assert.ok(pdf.includes("Inglês (Upper intermediate (B2))"));
+    assert.ok(pdf.includes("COURSES AND CERTIFICATIONS"));
+    assert.ok(pdf.includes("AWS Certified Cloud Practitioner · Certificate"));
 
     const { text } = docxText(await renderResumeDocx(content, "en"));
     assert.ok(text.includes("PROFESSIONAL EXPERIENCE"));
@@ -139,6 +156,7 @@ describe("arquivos exportados", () => {
       educations: [],
       skills: [],
       languages: [],
+      achievements: [],
     };
     assert.ok(pdfText(await renderResumePdf(minimal, "pt", { compress: false })).includes("so-email@exemplo.com"));
     assert.ok(docxText(await renderResumeDocx(minimal, "pt")).text.includes("so-email@exemplo.com"));
@@ -213,10 +231,10 @@ describe("exportResume (regras de acesso)", () => {
     assert.equal(_sum.amount, 0, "baixar não pode gastar crédito");
   });
 
-  test("currículo antigo, sem o campo languages, também exporta", async () => {
+  test("currículo antigo, sem os campos languages e achievements, também exporta", async () => {
     const { user, job } = await createTestUser();
     created.push(user.id);
-    const { languages: _omit, ...legacy } = content;
+    const { languages: _omit, achievements: _omit2, ...legacy } = content;
     const resume = await createTestResume(user.id, job.id, { content: legacy });
     await addCredits(user.id, { type: "ADJUSTMENT", amount: 1 });
     await unlockResume(user.id, resume.id);

@@ -16,6 +16,16 @@ resumesRouter.post(
 );
 
 resumesRouter.get("/resumes/:id", requireUser, controller.get);
+resumesRouter.post(
+  "/resumes/:id/review",
+  requireUser,
+  burstLimit({
+    max: 3,
+    windowMs: 5 * 60_000,
+    message: "Você pode reavaliar com IA até 3 vezes a cada 5 minutos. Aguarde um pouco e tente de novo.",
+  }),
+  controller.review,
+);
 resumesRouter.get("/resumes/:id/export", requireUser, controller.exportFile);
 resumesRouter.put("/resumes/:id", requireUser, controller.save);
 resumesRouter.delete("/resumes/:id", requireUser, controller.remove);

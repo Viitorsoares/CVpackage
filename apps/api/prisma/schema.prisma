@@ -18,15 +18,17 @@ model User {
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  profile     Profile?
-  experiences Experience[]
-  educations  Education[]
-  skills      Skill[]
-  languages   Language[]
-  jobPostings JobPosting[]
-  resumes     Resume[]
+  profile       Profile?
+  experiences   Experience[]
+  educations    Education[]
+  skills        Skill[]
+  languages     Language[]
+  achievements  Achievement[]
+  jobPostings   JobPosting[]
+  resumes       Resume[]
   creditEntries CreditEntry[]
   resumeUnlocks ResumeUnlock[]
+  payments      Payment[]
 
   @@map("users")
 }
@@ -103,6 +105,28 @@ model Skill {
   @@map("skills")
 }
 
+enum AchievementType {
+  COURSE
+  CERTIFICATE
+}
+
+/// Cursos e certificados do usuário. A IA só escolhe quais entram no currículo (pelos ids);
+/// título e descrição são copiados exatamente como o usuário cadastrou.
+model Achievement {
+  id          String          @id @default(uuid()) @db.Uuid
+  userId      String          @map("user_id") @db.Uuid
+  type        AchievementType
+  title       String
+  description String?         @db.Text
+  createdAt   DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime        @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@map("achievements")
+}
+
 /// Nível de proficiência (escala CEFR, mais "nativo").
 enum LanguageLevel {
   A1
@@ -171,6 +195,8 @@ model Resume {
   content      Json
   /// Requisitos da vaga identificados na geração (usados no indicador de compatibilidade).
   requirements Json
+  /// Última avaliação de compatibilidade feita pela IA ("Reavaliar com IA"). Nulo = nunca avaliado.
+  aiReview     Json?    @map("ai_review")
   createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt    DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
 
@@ -204,9 +230,10 @@ model CreditEntry {
   note      String?
   createdAt DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
 
-  user   User          @relation(fields: [userId], references: [id], onDelete: Cascade)
-  resume Resume?       @relation(fields: [resumeId], references: [id], onDelete: SetNull)
-  unlock ResumeUnlock?
+  user    User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  resume  Resume?       @relation(fields: [resumeId], references: [id], onDelete: SetNull)
+  unlock  ResumeUnlock?
+  payment Payment?
 
   @@index([userId, createdAt])
   @@map("credit_entries")
@@ -226,4 +253,41 @@ model ResumeUnlock {
 
   @@index([userId])
   @@map("resume_unlocks")
+}
+
+enum PaymentStatus {
+  PENDING
+  APPROVED
+  EXPIRED
+  CANCELLED
+  REJECTED
+  REFUNDED
+}
+
+/// Compra de pacote de créditos via Pix (Mercado Pago). Valores copiados do pacote no
+/// momento da compra. `creditEntryId` único: um pagamento gera créditos uma única vez.
+model Payment {
+  /// Também é o external_reference e a chave de idempotência enviados ao provedor.
+  id                String        @id @db.Uuid
+  userId            String        @map("user_id") @db.Uuid
+  packageId         String        @map("package_id")
+  credits           Int
+  amountCents       Int           @map("amount_cents")
+  provider          String        @default("MERCADO_PAGO")
+  providerPaymentId String        @unique @map("provider_payment_id")
+  status            PaymentStatus @default(PENDING)
+  /// Código "copia e cola" e imagem do QR Code (base64 PNG).
+  pixCode           String        @map("pix_code") @db.Text
+  pixQrBase64       String        @map("pix_qr_base64") @db.Text
+  expiresAt         DateTime      @map("expires_at") @db.Timestamptz(3)
+  paidAt            DateTime?     @map("paid_at") @db.Timestamptz(3)
+  creditEntryId     String?       @unique @map("credit_entry_id") @db.Uuid
+  createdAt         DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt         DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  user        User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  creditEntry CreditEntry? @relation(fields: [creditEntryId], references: [id], onDelete: NoAction)
+
+  @@index([userId, createdAt])
+  @@map("payments")
 }

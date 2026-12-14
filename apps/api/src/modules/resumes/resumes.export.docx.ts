@@ -9,6 +9,7 @@ import {
   TextRun,
 } from "docx";
 import {
+  achievementTitle,
   contactLine,
   displayName,
   labelsFor,
@@ -117,6 +118,20 @@ export function renderResumeDocx(content: ResumeContent, language: string): Prom
         ),
         new Paragraph({ children: [run(item.institution)] }),
       );
+    });
+  }
+
+  if (content.achievements.length > 0) {
+    children.push(section(t.achievements));
+    content.achievements.forEach((item, index) => {
+      children.push(
+        new Paragraph({
+          keepNext: Boolean(item.description),
+          spacing: { before: index > 0 ? 120 : 0 },
+          children: [run(achievementTitle(item, t), { bold: true })],
+        }),
+      );
+      if (item.description) children.push(new Paragraph({ children: multiline(item.description) }));
     });
   }
 

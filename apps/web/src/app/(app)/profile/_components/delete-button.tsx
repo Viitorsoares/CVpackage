@@ -5,14 +5,16 @@ import { idleState } from "@/lib/form-state";
 import { deleteItemAction } from "../actions";
 
 type DeleteButtonProps = {
-  kind: "experiences" | "educations" | "skills" | "languages";
+  kind: "experiences" | "educations" | "skills" | "languages" | "achievements";
   id: string;
   label: string;
   confirmMessage?: string;
   variant?: "text" | "chip";
+  /** Texto do botão (padrão: "Excluir"). */
+  text?: string;
 };
 
-export function DeleteButton({ kind, id, label, confirmMessage, variant = "text" }: DeleteButtonProps) {
+export function DeleteButton({ kind, id, label, confirmMessage, variant = "text", text = "Excluir" }: DeleteButtonProps) {
   const [state, action, pending] = useActionState(deleteItemAction, idleState);
 
   return (
@@ -32,7 +34,7 @@ export function DeleteButton({ kind, id, label, confirmMessage, variant = "text"
             : "text-sm font-medium text-danger hover:underline disabled:opacity-50"
         }
       >
-        {variant === "chip" ? "×" : pending ? "Excluindo..." : "Excluir"}
+        {variant === "chip" ? "×" : pending ? (text === "Remover" ? "Removendo..." : "Excluindo...") : text}
       </button>
       {state.status === "error" && (
         <span role="alert" className="ml-2 text-xs text-danger">

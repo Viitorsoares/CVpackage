@@ -2,8 +2,8 @@ import type { ResumeContent } from "@/lib/api-client";
 import { resumeLevelText } from "@/lib/language-levels";
 
 const labels = {
-  pt: { summary: "Resumo", experience: "Experiência profissional", education: "Formação acadêmica", skills: "Competências", languages: "Idiomas", technologies: "Tecnologias", present: "atual", locale: "pt-BR" },
-  en: { summary: "Summary", experience: "Professional experience", education: "Education", skills: "Skills", languages: "Languages", technologies: "Technologies", present: "Present", locale: "en-US" },
+  pt: { summary: "Resumo", experience: "Experiência profissional", education: "Formação acadêmica", skills: "Competências", languages: "Idiomas", technologies: "Tecnologias", achievements: "Cursos e certificações", course: "Curso", certificate: "Certificado", present: "atual", locale: "pt-BR" },
+  en: { summary: "Summary", experience: "Professional experience", education: "Education", skills: "Skills", languages: "Languages", technologies: "Technologies", achievements: "Courses and certifications", course: "Course", certificate: "Certificate", present: "Present", locale: "en-US" },
 } as const;
 
 function month(value: string, locale: string) {
@@ -122,6 +122,19 @@ export function ResumePreview({
               <span className="text-sm">
                 {month(item.startDate, t.locale)} – {item.endDate ? month(item.endDate, t.locale) : t.present}
               </span>
+            </div>
+          ))}
+        </Section>
+      )}
+
+      {content.achievements.length > 0 && (
+        <Section title={t.achievements}>
+          {content.achievements.map((item, index) => (
+            <div key={index}>
+              <h3 className="font-semibold">
+                {item.title} · {item.type === "CERTIFICATE" ? t.certificate : t.course}
+              </h3>
+              {item.description && <p className="whitespace-pre-line">{item.description}</p>}
             </div>
           ))}
         </Section>

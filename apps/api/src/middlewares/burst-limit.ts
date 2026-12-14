@@ -7,7 +7,15 @@ import { getUserId } from "./current-user.js";
  * Em memória: reinicia com o servidor e não é compartilhado entre instâncias.
  * Usar depois de requireUser.
  */
-export function burstLimit({ max, windowMs }: { max: number; windowMs: number }) {
+export function burstLimit({
+  max,
+  windowMs,
+  message = "Muitas gerações seguidas. Aguarde um instante e tente de novo.",
+}: {
+  max: number;
+  windowMs: number;
+  message?: string;
+}) {
   const hits = new Map<string, number[]>();
 
   return (_req: Request, res: Response, next: NextFunction) => {
@@ -17,7 +25,7 @@ export function burstLimit({ max, windowMs }: { max: number; windowMs: number })
 
     if (recent.length >= max) {
       hits.set(userId, recent);
-      throw new AppError(429, "TOO_MANY_REQUESTS", "Muitas gerações seguidas. Aguarde um instante e tente de novo.");
+      throw new AppError(429, "TOO_MANY_REQUESTS", message);
     }
 
     recent.push(now);

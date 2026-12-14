@@ -30,6 +30,12 @@ export const errorHandler: ErrorRequestHandler = (error, _req, res, _next) => {
     return;
   }
 
+  // Corpo acima do limite (express.json / express.raw).
+  if (error?.type === "entity.too.large") {
+    res.status(413).json({ error: { code: "PAYLOAD_TOO_LARGE", message: "O conteúdo enviado é grande demais." } });
+    return;
+  }
+
   if (isUniqueViolation(error)) {
     res.status(409).json({
       error: { code: "CONFLICT", message: "Já existe um registro com esses dados." },

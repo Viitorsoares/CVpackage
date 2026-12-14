@@ -18,8 +18,8 @@ const icons = {
 };
 
 const items = [
-  { href: "/home", label: "Início", icon: icons.home },
-  { href: "/profile", label: "Perfil", icon: icons.user },
+  { href: "/home", label: "Visão geral", icon: icons.home },
+  { href: "/profile", label: "Meu currículo", icon: icons.user },
   { href: "/jobs", label: "Vagas", icon: icons.briefcase },
   { href: "/credits", label: "Créditos", icon: icons.coins },
 ];

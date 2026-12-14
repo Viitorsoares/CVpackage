@@ -23,7 +23,7 @@ function PendingNote() {
   const { pending } = useFormStatus();
   return (
     <p role="status" aria-live="polite" className="text-sm text-muted">
-      {pending ? "A IA está montando o currículo. Isso pode levar até um minuto; mantenha esta página aberta." : ""}
+      {pending ? "A IA está montando o currículo e avaliando a compatibilidade com a vaga. Isso pode levar até dois minutos; mantenha esta página aberta." : ""}
     </p>
   );
 }

@@ -83,7 +83,7 @@ export function ResumeWorkspace({ resume }: { resume: ApiResume }) {
 
   return (
     <div className="space-y-6">
-      <CompatPanel compat={resume.compat} />
+      <CompatPanel resumeId={resume.id} requirementsCount={resume.requirements.length} aiReview={resume.aiReview} dirty={dirty} />
 
       <div className="sticky top-14 z-20 -mx-2 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-paper/95 px-2 py-2 backdrop-blur lg:top-0">
         <div role="tablist" aria-label="Modo de visualização" className="flex gap-2">

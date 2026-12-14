@@ -1,6 +1,8 @@
 import { AppError } from "../../lib/app-error.js";
 import { profileRepository as repo } from "./profile.repository.js";
+import { MAX_ACHIEVEMENTS } from "./profile.schemas.js";
 import type {
+  AchievementInput,
   EducationInput,
   ExperienceInput,
   LanguageInput,
@@ -16,14 +18,15 @@ function required<T>(item: T | null): T {
 }
 
 export async function getFullProfile(userId: string) {
-  const [profile, experiences, educations, skills, languages] = await Promise.all([
+  const [profile, experiences, educations, skills, languages, achievements] = await Promise.all([
     repo.getProfile(userId),
     repo.listExperiences(userId),
     repo.listEducations(userId),
     repo.listSkills(userId),
     repo.listLanguages(userId),
+    repo.listAchievements(userId),
   ]);
-  return { profile, experiences, educations, skills, languages };
+  return { profile, experiences, educations, skills, languages, achievements };
 }
 
 export const saveProfile = (userId: string, data: ProfileInput) => repo.saveProfile(userId, data);
@@ -85,4 +88,25 @@ export async function updateLanguage(userId: string, id: string, data: LanguageI
 export async function deleteLanguage(userId: string, id: string) {
   required(await repo.findLanguage(userId, id));
   await repo.deleteLanguage(id);
+}
+
+export async function createAchievement(userId: string, data: AchievementInput) {
+  if ((await repo.countAchievements(userId)) >= MAX_ACHIEVEMENTS) {
+    throw new AppError(
+      422,
+      "ACHIEVEMENT_LIMIT",
+      `Você pode cadastrar até ${MAX_ACHIEVEMENTS} cursos e certificados. Remova algum para adicionar outro.`,
+    );
+  }
+  return repo.createAchievement(userId, data);
+}
+
+export async function updateAchievement(userId: string, id: string, data: AchievementInput) {
+  required(await repo.findAchievement(userId, id));
+  return repo.updateAchievement(id, data);
+}
+
+export async function deleteAchievement(userId: string, id: string) {
+  required(await repo.findAchievement(userId, id));
+  await repo.deleteAchievement(id);
 }

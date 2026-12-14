@@ -34,11 +34,17 @@ export const aiResumeSchema = z.object({
     z.object({ id: z.string(), bullets: z.array(z.string()), technologies: z.array(z.string()) }),
   ),
   educationIds: z.array(z.string()),
+  // Cursos/certificados relacionados à vaga, do mais relevante ao menos (só ids; o texto vem do
+  // perfil). Os demais entram depois automaticamente. Vazio se nenhum tiver relação.
+  achievementIds: z.array(z.string()),
   skills: z.array(z.string()),
 });
 export type AiResume = z.infer<typeof aiResumeSchema>;
 
 // ---- Conteúdo armazenado e editável pelo usuário ----
+
+/** Igual ao limite do perfil (MAX_ACHIEVEMENTS): todos os cursos e certificados cabem no currículo. */
+export const MAX_RESUME_ACHIEVEMENTS = 30;
 
 const monthText = z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/, "Use o formato ano-mês (ex.: 2024-03).");
 const optionalMonth = z.preprocess(
@@ -107,6 +113,18 @@ export const resumeContentSchema = z.object({
   languages: z
     .array(z.object({ name: requiredText(40), level: z.enum(LANGUAGE_LEVELS) }))
     .max(10)
+    .default([]),
+  // Cursos e certificados (todos os do perfil, relacionados à vaga primeiro). Currículos antigos
+  // não têm o campo: lista vazia.
+  achievements: z
+    .array(
+      z.object({
+        type: z.enum(["COURSE", "CERTIFICATE"], { error: "Tipo inválido." }),
+        title: requiredText(160),
+        description: optionalText(1000),
+      }),
+    )
+    .max(MAX_RESUME_ACHIEVEMENTS)
     .default([]),
 });
 export type ResumeContent = z.infer<typeof resumeContentSchema>;

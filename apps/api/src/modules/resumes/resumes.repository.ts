@@ -1,4 +1,5 @@
 import { prisma } from "../../lib/prisma.js";
+import type { StoredReview } from "./resumes.review.js";
 import type { Requirement, ResumeContent } from "./resumes.schemas.js";
 
 type NewResume = {
@@ -29,5 +30,7 @@ export const resumesRepository = {
     }),
   updateContent: (id: string, content: ResumeContent) =>
     prisma.resume.update({ where: { id }, data: { content }, include: withUnlock }),
+  saveReview: (id: string, aiReview: StoredReview) =>
+    prisma.resume.update({ where: { id }, data: { aiReview }, include: withUnlock }),
   delete: (id: string) => prisma.resume.delete({ where: { id } }),
 };

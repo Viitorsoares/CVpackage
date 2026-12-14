@@ -9,7 +9,7 @@ import type { FormState } from "@/lib/form-state";
  * JSON e repassam o token do Clerk. Regras e validação ficam na API.
  */
 
-const COLLECTIONS = ["experiences", "educations", "skills", "languages"] as const;
+const COLLECTIONS = ["experiences", "educations", "skills", "languages", "achievements"] as const;
 const REVALIDATE = "/profile";
 
 const lines = (value: string) => value.split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
@@ -33,7 +33,7 @@ export async function saveProfileAction(_prev: FormState, data: FormData): Promi
 
 /** Cria (sem id) ou atualiza (com id) um item de uma coleção. */
 async function upsert(
-  collection: "experiences" | "educations" | "languages",
+  collection: "experiences" | "educations" | "languages" | "achievements",
   data: FormData,
   body: unknown,
 ): Promise<FormState> {
@@ -73,6 +73,14 @@ export async function saveEducationAction(_prev: FormState, data: FormData): Pro
 
 export async function saveLanguageAction(_prev: FormState, data: FormData): Promise<FormState> {
   return upsert("languages", data, { name: text(data, "name"), level: text(data, "level") });
+}
+
+export async function saveAchievementAction(_prev: FormState, data: FormData): Promise<FormState> {
+  return upsert("achievements", data, {
+    type: text(data, "type"),
+    title: text(data, "title"),
+    description: text(data, "description"),
+  });
 }
 
 export async function addSkillAction(_prev: FormState, data: FormData): Promise<FormState> {

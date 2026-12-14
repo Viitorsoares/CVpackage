@@ -1,5 +1,6 @@
 import { prisma } from "../../lib/prisma.js";
 import type {
+  AchievementInput,
   EducationInput,
   ExperienceInput,
   LanguageInput,
@@ -54,4 +55,13 @@ export const profileRepository = {
     prisma.language.create({ data: { userId, ...data } }),
   updateLanguage: (id: string, data: LanguageInput) => prisma.language.update({ where: { id }, data }),
   deleteLanguage: (id: string) => prisma.language.delete({ where: { id } }),
+
+  listAchievements: (userId: string) =>
+    prisma.achievement.findMany({ where: { userId }, orderBy: { createdAt: "asc" } }),
+  countAchievements: (userId: string) => prisma.achievement.count({ where: { userId } }),
+  findAchievement: (userId: string, id: string) => prisma.achievement.findFirst({ where: { id, userId } }),
+  createAchievement: (userId: string, data: AchievementInput) =>
+    prisma.achievement.create({ data: { userId, ...data } }),
+  updateAchievement: (id: string, data: AchievementInput) => prisma.achievement.update({ where: { id }, data }),
+  deleteAchievement: (id: string) => prisma.achievement.delete({ where: { id } }),
 };
