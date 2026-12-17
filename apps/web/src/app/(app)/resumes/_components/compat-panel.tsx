@@ -140,7 +140,7 @@ export function CompatPanel({ resumeId, requirementsCount, aiReview, dirty }: Pr
             disabled={pending || dirty}
             className="inline-flex items-center gap-2 rounded-lg border border-cobalt px-4 py-2 text-sm font-medium text-cobalt transition-colors hover:bg-cobalt hover:text-white disabled:opacity-50 disabled:hover:bg-transparent disabled:hover:text-cobalt"
           >
-            <SparklesIcon className={`size-4 ${pending ? "animate-pulse" : ""}`} />
+            <SparklesIcon className={`size-5 ${pending ? "animate-pulse" : ""}`} />
             {pending ? "Avaliando..." : aiReview ? "Reavaliar com IA" : "Avaliar com IA"}
           </button>
           {dirty && <p className="text-xs text-muted">Salve as alterações antes de avaliar.</p>}

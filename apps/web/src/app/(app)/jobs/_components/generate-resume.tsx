@@ -15,7 +15,7 @@ function GenerateButton({ label }: { label: string }) {
       disabled={pending}
       className="inline-flex items-center gap-2 rounded-lg bg-cobalt px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-cobalt-dark disabled:opacity-60"
     >
-      <SparklesIcon className={`size-4 ${pending ? "animate-pulse" : ""}`} />
+      <SparklesIcon className={`size-5 ${pending ? "animate-pulse" : ""}`} />
       {pending ? "Gerando currículo..." : label}
     </button>
   );
