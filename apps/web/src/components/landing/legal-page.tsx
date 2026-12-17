@@ -1,3 +1,8 @@
+import { SUPPORT_EMAIL } from "./content";
+
+/** Responsável pelo CVpackage (controlador dos dados, LGPD). Pessoa física; com CNPJ, trocar aqui. */
+export const LEGAL_OWNER = "Vitor Gabriel Rocha Soares";
+
 /** Moldura das páginas de texto (legais e contato). */
 export function LegalPage({ title, updatedAt, children }: { title: string; updatedAt?: string; children: React.ReactNode }) {
   return (
@@ -11,7 +16,11 @@ export function LegalPage({ title, updatedAt, children }: { title: string; updat
   );
 }
 
-/** Página ainda sem conteúdo (decisão do usuário: termos e privacidade ficam para depois). */
-export function PendingNotice() {
-  return <p className="rounded-lg border border-line bg-white p-5 text-muted">Este documento está em elaboração e será publicado em breve.</p>;
+/** Link de e-mail do suporte, no estilo dos textos legais. */
+export function SupportEmail() {
+  return (
+    <a href={`mailto:${SUPPORT_EMAIL}`} className="break-all font-medium text-cobalt hover:underline">
+      {SUPPORT_EMAIL}
+    </a>
+  );
 }

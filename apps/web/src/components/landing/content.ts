@@ -4,7 +4,7 @@
  * Mudou lá, mude aqui.
  */
 
-export const SUPPORT_EMAIL = "viitorgab.soares@gmail.com";
+export const SUPPORT_EMAIL = "contato@cvpackage.com.br";
 
 export const NAV_LINKS = [
   { href: "/#como-funciona", label: "Como funciona" },
