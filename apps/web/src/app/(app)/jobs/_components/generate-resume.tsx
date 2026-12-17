@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useActionState } from "react";
 import { useFormStatus } from "react-dom";
+import { SparklesIcon } from "@/components/sparkles-icon";
 import { idleState } from "@/lib/form-state";
 import { generateResumeAction } from "../../resumes/actions";
 
@@ -12,8 +13,9 @@ function GenerateButton({ label }: { label: string }) {
     <button
       type="submit"
       disabled={pending}
-      className="rounded-lg bg-cobalt px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-cobalt-dark disabled:opacity-60"
+      className="inline-flex items-center gap-2 rounded-lg bg-cobalt px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-cobalt-dark disabled:opacity-60"
     >
+      <SparklesIcon className={`size-4 ${pending ? "animate-pulse" : ""}`} />
       {pending ? "Gerando currículo..." : label}
     </button>
   );

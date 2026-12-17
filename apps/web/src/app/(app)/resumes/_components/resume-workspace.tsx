@@ -16,11 +16,13 @@ function DownloadButtons({ resumeId, disabled }: { resumeId: string; disabled: b
     { format: "pdf", label: "Baixar PDF" },
     { format: "docx", label: "Baixar DOCX" },
   ] as const;
-  const base = "rounded-lg border px-3 py-2 text-sm font-medium transition-colors";
+  const base = "rounded-lg border px-3 py-2 text-center text-sm font-medium transition-colors";
+  // Celular: os dois dividem a largura; a partir de sm, lado a lado no tamanho natural.
+  const wrapper = "grid grid-cols-2 gap-2 sm:flex sm:items-center";
 
   if (disabled) {
     return (
-      <div className="flex items-center gap-2" title="Salve as alterações antes de baixar">
+      <div className={wrapper} title="Salve as alterações antes de baixar">
         {formats.map((item) => (
           <span key={item.format} aria-disabled="true" className={`${base} cursor-not-allowed border-line bg-white opacity-50`}>
             {item.label}
@@ -32,7 +34,7 @@ function DownloadButtons({ resumeId, disabled }: { resumeId: string; disabled: b
   }
 
   return (
-    <div className="flex items-center gap-2">
+    <div className={wrapper}>
       {formats.map((item) => (
         <a
           key={item.format}
@@ -81,37 +83,50 @@ export function ResumeWorkspace({ resume }: { resume: ApiResume }) {
       active ? "bg-ink text-white" : "border border-line bg-white hover:border-ink"
     }`;
 
+  const status =
+    result.status === "error" ? (
+      <span className="text-danger">{result.message}</span>
+    ) : dirty ? (
+      <span className="text-muted">{resume.unlocked ? "Salve as alterações antes de baixar" : "Alterações não salvas"}</span>
+    ) : result.status === "success" ? (
+      <span className="text-pass">Salvo</span>
+    ) : null;
+
+  // Um só botão; no celular o texto encurta para caber na linha das abas.
+  const saveButton = (
+    <button
+      type="button"
+      onClick={save}
+      disabled={pending || !dirty}
+      className="shrink-0 rounded-lg bg-cobalt px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-cobalt-dark disabled:opacity-50"
+    >
+      {pending ? "Salvando..." : (
+        <>
+          Salvar<span className="hidden sm:inline"> alterações</span>
+        </>
+      )}
+    </button>
+  );
+
   return (
     <div className="space-y-6">
       <CompatPanel resumeId={resume.id} requirementsCount={resume.requirements.length} aiReview={resume.aiReview} dirty={dirty} />
 
-      <div className="sticky top-14 z-20 -mx-2 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-paper/95 px-2 py-2 backdrop-blur lg:top-0">
-        <div role="tablist" aria-label="Modo de visualização" className="flex gap-2">
-          <button type="button" role="tab" aria-selected={tab === "preview"} className={tabClass(tab === "preview")} onClick={() => setTab("preview")}>Prévia</button>
-          <button type="button" role="tab" aria-selected={tab === "edit"} className={tabClass(tab === "edit")} onClick={() => setTab("edit")}>Editar</button>
+      {/* Linha 1: [Prévia][Editar] ... [Salvar] no canto direito. Linha 2: baixar e aviso. */}
+      <div className="sticky top-14 z-20 -mx-2 space-y-2 rounded-xl border border-line bg-paper/95 px-2 py-2 backdrop-blur lg:top-0">
+        <div className="flex items-center gap-2">
+          <div role="tablist" aria-label="Modo de visualização" className="flex gap-2">
+            <button type="button" role="tab" aria-selected={tab === "preview"} className={tabClass(tab === "preview")} onClick={() => setTab("preview")}>Prévia</button>
+            <button type="button" role="tab" aria-selected={tab === "edit"} className={tabClass(tab === "edit")} onClick={() => setTab("edit")}>Editar</button>
+          </div>
+          <div className="ml-auto">{saveButton}</div>
         </div>
-        <div className="flex flex-wrap items-center gap-3">
-          {resume.unlocked && <DownloadButtons resumeId={resume.id} disabled={dirty} />}
-          <span role="status" className="text-xs">
-            {result.status === "error" ? (
-              <span className="text-danger">{result.message}</span>
-            ) : dirty ? (
-              <span className="text-muted">
-                {resume.unlocked ? "Salve as alterações antes de baixar" : "Alterações não salvas"}
-              </span>
-            ) : result.status === "success" ? (
-              <span className="text-pass">Salvo</span>
-            ) : null}
-          </span>
-          <button
-            type="button"
-            onClick={save}
-            disabled={pending || !dirty}
-            className="rounded-lg bg-cobalt px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-cobalt-dark disabled:opacity-50"
-          >
-            {pending ? "Salvando..." : "Salvar alterações"}
-          </button>
-        </div>
+        {(resume.unlocked || status) && (
+          <div className="space-y-2 sm:flex sm:flex-wrap sm:items-center sm:gap-3 sm:space-y-0">
+            {resume.unlocked && <DownloadButtons resumeId={resume.id} disabled={dirty} />}
+            {status && <p role="status" className="text-xs">{status}</p>}
+          </div>
+        )}
       </div>
 
       {tab === "preview" ? (

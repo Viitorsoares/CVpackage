@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { SparklesIcon } from "@/components/sparkles-icon";
 import type { ApiAiReview } from "@/lib/api-client";
 import { reviewResumeAction } from "../actions";
 
@@ -137,17 +138,12 @@ export function CompatPanel({ resumeId, requirementsCount, aiReview, dirty }: Pr
             type="button"
             onClick={review}
             disabled={pending || dirty}
-            className="rounded-lg border border-cobalt px-4 py-2 text-sm font-medium text-cobalt transition-colors hover:bg-cobalt hover:text-white disabled:opacity-50 disabled:hover:bg-transparent disabled:hover:text-cobalt"
+            className="inline-flex items-center gap-2 rounded-lg border border-cobalt px-4 py-2 text-sm font-medium text-cobalt transition-colors hover:bg-cobalt hover:text-white disabled:opacity-50 disabled:hover:bg-transparent disabled:hover:text-cobalt"
           >
+            <SparklesIcon className={`size-4 ${pending ? "animate-pulse" : ""}`} />
             {pending ? "Avaliando..." : aiReview ? "Reavaliar com IA" : "Avaliar com IA"}
           </button>
-          <p className="text-xs text-muted">
-            {dirty
-              ? "Salve as alterações antes de avaliar."
-              : pending
-                ? "A avaliação pode levar até um minuto."
-                : "A IA julga cada requisito pelo sentido. Até 3 avaliações a cada 5 minutos."}
-          </p>
+          {dirty && <p className="text-xs text-muted">Salve as alterações antes de avaliar.</p>}
           {error && <p role="alert" className="w-full text-sm text-danger">{error}</p>}
         </div>
       )}
