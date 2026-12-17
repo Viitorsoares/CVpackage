@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { LEGAL_OWNER, LegalPage, SupportEmail } from "@/components/landing/legal-page";
+import { LegalPage, SupportEmail } from "@/components/landing/legal-page";
 
 export const metadata: Metadata = { title: "Termos de uso" };
 
@@ -13,8 +13,7 @@ export default function TermsPage() {
   return (
     <LegalPage title="Termos de Uso" updatedAt="17/12/2026">
       <p>
-        Estes Termos regulam o uso do CVpackage (cvpackage.com.br), mantido por <strong>{LEGAL_OWNER}</strong>, pessoa
-        física. Ao criar uma conta ou usar a plataforma, você declara que leu e concorda com estes Termos, com a{" "}
+        Estes Termos regulam o uso do CVpackage (cvpackage.com.br). Ao criar uma conta ou usar a plataforma, você declara que leu e concorda com estes Termos, com a{" "}
         <Link href="/privacidade" className={link}>Política de Privacidade</Link> e com a{" "}
         <Link href="/reembolso" className={link}>Política de Reembolso</Link>. Se não concordar, não utilize o serviço.
       </p>
@@ -100,7 +99,7 @@ export default function TermsPage() {
           Você nos autoriza a processar esse conteúdo apenas para prestar o serviço, conforme a{" "}
           <Link href="/privacidade" className={link}>Política de Privacidade</Link>.
         </li>
-        <li>A marca, o site, o software e os modelos visuais do CVpackage pertencem ao seu mantenedor.</li>
+        <li>A marca, o site, o software e os modelos visuais do CVpackage pertencem ao CVpackage.</li>
       </ul>
 
       <h2>8. Disponibilidade do serviço</h2>

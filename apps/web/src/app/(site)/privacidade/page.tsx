@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { LEGAL_OWNER, LegalPage } from "@/components/landing/legal-page";
+import { LegalPage } from "@/components/landing/legal-page";
 
 export const metadata: Metadata = { title: "Política de privacidade" };
 
@@ -19,8 +19,7 @@ export default function PrivacyPage() {
 
       <h2>1. Quem é o responsável pelos seus dados</h2>
       <p>
-        O CVpackage (cvpackage.com.br) é mantido por <strong>{LEGAL_OWNER}</strong>, pessoa física, que atua como
-        controlador dos dados pessoais tratados na plataforma. Para qualquer assunto sobre privacidade, inclusive o
+        O CVpackage (cvpackage.com.br) é o controlador dos dados pessoais tratados na plataforma. Para qualquer assunto sobre privacidade, inclusive o
         exercício dos seus direitos, o canal de atendimento é a <Link href="/contato" className="font-medium text-cobalt hover:underline">página de Contato</Link>.
       </p>
 

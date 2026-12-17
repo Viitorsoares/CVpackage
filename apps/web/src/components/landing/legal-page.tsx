@@ -1,8 +1,5 @@
 import { SUPPORT_EMAIL } from "./content";
 
-/** Responsável pelo CVpackage (controlador dos dados, LGPD). Pessoa física; com CNPJ, trocar aqui. */
-export const LEGAL_OWNER = "Vitor Gabriel Rocha Soares";
-
 /** Moldura das páginas de texto (legais e contato). */
 export function LegalPage({ title, updatedAt, children }: { title: string; updatedAt?: string; children: React.ReactNode }) {
   return (
