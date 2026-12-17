@@ -22,7 +22,7 @@ Responda sempre em português do Brasil. Ambiente do usuário: Windows + PowerSh
 - Autenticação com Clerk. A API valida o JWT (`clerkMiddleware` + `getAuth`) e responde 401 em JSON. A web obtém o token com `auth().getToken()` em Server Components e Server Actions.
 - Server Actions são só ponte para a API (`runApi` em `lib/action-helpers.ts`). A validação fica apenas no Express (Zod) e devolve `fieldErrors` para os formulários.
 - Isolamento por usuário: toda consulta filtra `{ id, userId }`, com `userId` vindo do token (`requireUser`, `res.locals.userId`). Nunca confie em userId vindo do cliente.
-- Usuário do Clerk é sincronizado de forma preguiçosa (`getOrCreateCurrentUser`).
+- Usuário do Clerk é sincronizado de forma preguiçosa (`getOrCreateCurrentUser` → `syncUserFromClerk`). Se o e-mail já existe com outra identidade do Clerk (troca dev → produção, conta recriada), o registro é RELIGADO ao novo `clerkId`, mantendo dados e créditos, mas só com e-mail VERIFICADO no Clerk (senão 409 `EMAIL_NOT_VERIFIED`). Primeiro acesso simultâneo tenta de novo após P2002 (o upsert do Prisma não é atômico).
 - Módulos da API: `apps/api/src/modules/{profile,jobs,resumes,users,credits}` com `schemas / repository / service / controller / routes`.
 
 ## Carteira de créditos (módulo credits)
@@ -87,6 +87,8 @@ Responda sempre em português do Brasil. Ambiente do usuário: Windows + PowerSh
 - Três serviços no mesmo projeto: Postgres, API e web, todos do mesmo repositório (raiz "/"). Configuração em `apps/api/railway.json` e `apps/web/railway.json` (no painel, "Config file path" de cada serviço aponta para o seu arquivo).
 - API: build `prisma generate && tsc -p tsconfig.build.json` (sem testes no `dist`), migração automática no pre-deploy (`prisma migrate deploy`), start `node --env-file-if-exists=.env dist/server.js`, healthcheck `/health`. Manter UMA réplica (limites por minuto ficam em memória).
 - Web: `next build` / `next start` (lê `PORT`). `API_URL` pode usar a rede privada (`http://<servico-api>.railway.internal:<PORT>`). Variáveis `NEXT_PUBLIC_*` entram no build: mudou, refaça o deploy.
+- Domínio `cvpackage.com.br` (Registro.br, registrado em 2026-12-14) com DNS na Cloudflare (nuvem cinza, "DNS only", nos registros da Railway e do Clerk). Clerk de produção criado em 2026-12-14; chaves de produção só na Railway (local continua com as de desenvolvimento).
+- Login social (decisão do usuário): Google e GitHub em produção com credenciais OAuth próprias; LinkedIn depois (o plano grátis do Clerk permite 3 conexões sociais).
 - `WEB_ORIGIN` da API precisa ser exatamente a origem do site (com ou sem www), por causa do CORS e do `authorizedParties` do Clerk.
 
 ## Monetização (decisão do dono do produto)

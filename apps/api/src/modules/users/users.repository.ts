@@ -10,6 +10,11 @@ export const usersRepository = {
     return prisma.user.findUnique({ where: { clerkId } });
   },
 
+  /** E-mails são gravados em minúsculas (userProfileSchema). */
+  findByEmail(email: string) {
+    return prisma.user.findUnique({ where: { email } });
+  },
+
   /** Idempotente: duas primeiras requisições simultâneas não duplicam o usuário. */
   createIfMissing(profile: UserProfile) {
     return prisma.user.upsert({
@@ -17,5 +22,10 @@ export const usersRepository = {
       create: profile,
       update: {},
     });
+  },
+
+  /** Liga um usuário existente a outra identidade do Clerk, mantendo todos os dados dele. */
+  relinkClerkId(id: string, clerkId: string) {
+    return prisma.user.update({ where: { id }, data: { clerkId } });
   },
 };
